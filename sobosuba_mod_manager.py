@@ -45,6 +45,7 @@ class SoboLoader(tk.Tk):
         self.language = self._read_game_language()
         self.state: dict[str, dict] = self._read_state()
         self._build_ui()
+        self._ensure_builtin_menu(force_enable="--setup" in sys.argv)
         self.refresh()
 
     def _read_game_language(self) -> str:
@@ -140,30 +141,50 @@ class SoboLoader(tk.Tk):
         if not archive:
             return
         try:
-            manifest, payload_files = self._inspect_zip(Path(archive))
-            mod_id = manifest["id"]
-            destination = self.store / mod_id
-            if destination.exists() and not messagebox.askyesno(self.tr("replace_title"), self.tr("replace").format(name=manifest['name'])):
-                return
-            if self.state.get(mod_id, {}).get("enabled"):
-                self._deactivate(mod_id)
-            staging = self.store / (mod_id + ".installing")
-            shutil.rmtree(staging, ignore_errors=True)
-            staging.mkdir(parents=True)
-            for archive_name, relative in payload_files:
-                target = staging / relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                with zipfile.ZipFile(archive) as zf, zf.open(archive_name) as source, target.open("wb") as output:
-                    shutil.copyfileobj(source, output)
-            (staging / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
-            shutil.rmtree(destination, ignore_errors=True)
-            staging.rename(destination)
-            self.state.setdefault(mod_id, {"enabled": False})["enabled"] = False
-            self._save_state()
-            self.refresh()
+            manifest = self._install_archive(Path(archive))
             messagebox.showinfo(self.tr("done_title"), self.tr("done").format(name=manifest['name']))
         except (OSError, ValueError, KeyError, zipfile.BadZipFile, json.JSONDecodeError) as error:
             messagebox.showerror(self.tr("failed"), str(error))
+
+    def _install_archive(self, archive: Path) -> dict:
+        manifest, payload_files = self._inspect_zip(archive)
+        mod_id = manifest["id"]
+        destination = self.store / mod_id
+        if destination.exists() and self.state.get(mod_id, {}).get("enabled"):
+            self._deactivate(mod_id)
+        staging = self.store / (mod_id + ".installing")
+        shutil.rmtree(staging, ignore_errors=True)
+        staging.mkdir(parents=True)
+        for archive_name, relative in payload_files:
+            target = staging / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(archive) as zf, zf.open(archive_name) as source, target.open("wb") as output:
+                shutil.copyfileobj(source, output)
+        (staging / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+        shutil.rmtree(destination, ignore_errors=True)
+        staging.rename(destination)
+        self.state.setdefault(mod_id, {"enabled": False})["enabled"] = False
+        self._save_state()
+        self.refresh()
+        return manifest
+
+    def _ensure_builtin_menu(self, force_enable: bool = False) -> None:
+        archive = Path(sys.executable).with_name("SoboLoader-0.2.0.zip")
+        if not archive.is_file():
+            archive = Path(__file__).resolve().parent / "outputs" / "SoboLoader-0.2.0.zip"
+        mod_id = "soboloader"
+        installed = (self.store / mod_id / "manifest.json").is_file()
+        try:
+            if archive.is_file() and (force_enable or not installed):
+                self._install_archive(archive)
+                installed = True
+                force_enable = True
+            if installed and force_enable and not self.state.get(mod_id, {}).get("enabled"):
+                self._activate(mod_id, replace_owned_files=True)
+                self.state.setdefault(mod_id, {})["enabled"] = True
+                self._save_state()
+        except (OSError, ValueError, KeyError, zipfile.BadZipFile, json.JSONDecodeError) as error:
+            self.status.configure(text=f"{self.tr('action_failed')}: {error}")
 
     def _inspect_zip(self, archive: Path) -> tuple[dict, list[tuple[str, Path]]]:
         with zipfile.ZipFile(archive) as zf:
@@ -226,7 +247,7 @@ class SoboLoader(tk.Tk):
             safe_relative(item["target"])
         return manifest
 
-    def _activate(self, mod_id: str) -> None:
+    def _activate(self, mod_id: str, replace_owned_files: bool = False) -> None:
         manifest = self._load_manifest(mod_id)
         boot = safe_relative(manifest["bootstrap"]).as_posix()
         enabled_targets = {row["target"] for mid, state in self.state.items() if mid != mod_id and state.get("enabled") for row in self._load_manifest(mid)["files"]}
@@ -240,7 +261,7 @@ class SoboLoader(tk.Tk):
             if not source.is_file():
                 raise ValueError(f"Installierte Moddatei fehlt: {entry['source']}")
             target = self.data_dir / relative
-            if target.exists() and not self.state.get(mod_id, {}).get("enabled"):
+            if target.exists() and not self.state.get(mod_id, {}).get("enabled") and not replace_owned_files:
                 raise ValueError(f"Zieldatei existiert bereits; nichts wurde überschrieben: {relative}")
         for entry in manifest["files"]:
             relative = safe_relative(entry["target"])
