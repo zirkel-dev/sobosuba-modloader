@@ -1,0 +1,27 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[sub_resource type="GDScript" id="Bootstrap"]
+script/source = "extends Resource
+
+const MOD_SCRIPT := 'user://soboloader/ingame_menu.gd'
+const INTERNAL_PATH := 'res://soboloader/ingame_menu.gd'
+
+func _init() -> void:
+    if not FileAccess.file_exists(MOD_SCRIPT):
+        push_warning('SoboLoader: in-game menu script is missing')
+        return
+    var script := GDScript.new()
+    script.source_code = FileAccess.get_file_as_string(MOD_SCRIPT)
+    script.take_over_path(INTERNAL_PATH)
+    var error := script.reload()
+    if error != OK:
+        push_error('SoboLoader: could not load in-game menu script (%s)' % error)
+        return
+    var tree := Engine.get_main_loop() as SceneTree
+    if tree:
+        tree.root.set_meta('soboloader_menu_script', script)
+        script.call('install', tree)
+
+[resource]
+script = SubResource('Bootstrap')
+

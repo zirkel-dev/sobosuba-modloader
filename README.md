@@ -12,7 +12,7 @@ Benötigt Python 3.10 oder neuer. Unter Windows genügt:
 python sobosuba_mod_manager.py
 ```
 
-Unter `outputs` liegt auch **SoboLoader-Setup.exe**. Der Installer braucht keine separate Python-Installation: Er installiert den gebündelten Manager nach `%LOCALAPPDATA%\Programs\SoboLoader`, erstellt einen Startmenü-Eintrag und legt das Ingame-Menüpaket daneben ab. Öffne im Manager **ZIP installieren…**, wähle `SoboLoader-0.2.0.zip` und aktiviere SoboLoader. Der Ingame-Menüpunkt erscheint beim nächsten Start von sobosuba.
+Die aktuelle **SoboLoader-Setup.exe** findest du in den [GitHub Releases](https://github.com/zirkel-dev/sobosuba-modloader/releases). Der Installer braucht keine separate Python-Installation: Er installiert den gebündelten Manager nach `%LOCALAPPDATA%\Programs\SoboLoader`, erstellt einen Startmenü-Eintrag und legt das Ingame-Menüpaket daneben ab. Öffne im Manager **ZIP installieren…**, wähle `SoboLoader-0.2.0.zip` und aktiviere SoboLoader. Der Ingame-Menüpunkt erscheint beim nächsten Start von sobosuba.
 
 Es werden keine Zusatzpakete benötigt. Der Zielordner ist unter Windows `%APPDATA%\Godot\app_userdata\sobosuba`, unter Linux `~/.local/share/godot/app_userdata/sobosuba` (oder `$XDG_DATA_HOME/godot/app_userdata/sobosuba`).
 

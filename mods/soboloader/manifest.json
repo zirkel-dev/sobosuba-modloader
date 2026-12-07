@@ -1,0 +1,19 @@
+{
+  "id": "soboloader",
+  "name": "SoboLoader",
+  "version": "0.2.0",
+  "game_version": "1.3.11",
+  "author": "SoboLoader contributors",
+  "bootstrap": "styles/soboloader_bootstrap.tres",
+  "files": [
+    {
+      "source": "ingame_menu.gd",
+      "target": "soboloader/ingame_menu.gd"
+    },
+    {
+      "source": "bootstrap.tres",
+      "target": "styles/soboloader_bootstrap.tres"
+    }
+  ]
+}
+
