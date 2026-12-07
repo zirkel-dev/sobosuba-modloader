@@ -1,0 +1,126 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[sub_resource type="GDScript" id="MenuButtonUpdate"]
+script/source = "extends Resource
+
+const MENU_BUTTON := preload('res://ui/button/sobo_menu_button.tscn')
+const LOG_PATH := 'user://modloader/menu_button_update.log'
+
+func _init() -> void:
+	var folder := DirAccess.open('user://')
+	if folder:
+		folder.make_dir_recursive('modloader')
+	_log('separate menu button update started')
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree:
+		_install.call_deferred(tree)
+	else:
+		_log('main loop is not a SceneTree')
+
+func _install(tree: SceneTree) -> void:
+	_log('waiting for the game menu')
+	while Menu._0 == null:
+		await tree.process_frame
+	if not Menu._0.is_node_ready():
+		await Menu._0.ready
+	var menu = Menu._0
+	var settings_screen: MenuScreen = menu.get_settings_screen()
+	var reference_button: Control = settings_screen.get('input_btn')
+	if reference_button == null:
+		_log('settings input button was not found')
+		return
+	var parent := reference_button.get_parent()
+	if parent.has_node('SoboLoaderButton') or parent.has_node('SoboLoaderModsButtonUpdate'):
+		_log('an existing SoboLoader menu button was found')
+		return
+	var button: SoboMenuButton = MENU_BUTTON.instantiate()
+	button.name = 'SoboLoaderModsButtonUpdate'
+	button.label.text = _text('mods')
+	button.tooltip_text = _text('tooltip')
+	button.release_press.connect(func() -> void: _open_menu(tree))
+	parent.add_child(button)
+	parent.move_child(button, reference_button.get_index() + 1)
+	var half_height := button.get_combined_minimum_size().y / 2.0
+	parent.offset_top += half_height
+	parent.offset_bottom += half_height
+	_log('Mods button added to settings screen')
+
+func _open_menu(tree: SceneTree) -> void:
+	var dialog := AcceptDialog.new()
+	dialog.name = 'SoboLoaderModsUpdateDialog'
+	dialog.theme = load('res://ui/theme.tres')
+	dialog.title = _text('title')
+	dialog.dialog_text = _read_installed_mods()
+	tree.root.add_child(dialog)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.popup_centered(Vector2i(640, 480))
+
+func _read_installed_mods() -> String:
+	var lines: PackedStringArray = [_text('installed')]
+	var file := FileAccess.open('user://modloader/state.json', FileAccess.READ)
+	if file == null:
+		lines.append(_text('none'))
+		return '\\n'.join(lines)
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		lines.append(_text('none'))
+		return '\\n'.join(lines)
+	var mods: Dictionary = parsed
+	if mods.has('mods') and typeof(mods['mods']) == TYPE_DICTIONARY:
+		mods = mods['mods']
+	var found := false
+	for mod_id in mods.keys():
+		var details: Variant = mods[mod_id]
+		if typeof(details) != TYPE_DICTIONARY:
+			continue
+		found = true
+		var label: String = str(details.get('name', mod_id))
+		var manifest_path := 'user://modloader/packages/%s/manifest.json' % mod_id
+		var manifest_file := FileAccess.open(manifest_path, FileAccess.READ)
+		if manifest_file:
+			var manifest: Variant = JSON.parse_string(manifest_file.get_as_text())
+			if typeof(manifest) == TYPE_DICTIONARY:
+				label = str(manifest.get('name', label))
+		var status := _text('enabled') if bool(details.get('enabled', false)) else _text('disabled')
+		lines.append('• %s — %s' % [label, status])
+	if not found:
+		lines.append(_text('none'))
+	return '\\n'.join(lines)
+
+func _text(key: String) -> String:
+	var locale := TranslationServer.get_locale().to_lower()
+	var language := locale.substr(0, 2)
+	if locale.begins_with('zh_tw') or locale.begins_with('zh-hant'):
+		language = 'zh_tw'
+	elif locale.begins_with('zh'):
+		language = 'zh_cn'
+	var words := {
+		'en': {'mods':'mods', 'tooltip':'Open the mods menu', 'title':'Mods', 'installed':'Installed mods:', 'none':'No mods are installed.', 'enabled':'Enabled', 'disabled':'Disabled'},
+		'de': {'mods':'Mods', 'tooltip':'Mod-Menü öffnen', 'title':'Mods', 'installed':'Installierte Mods:', 'none':'Keine Mods installiert.', 'enabled':'Aktiv', 'disabled':'Inaktiv'},
+		'cs': {'mods':'Mody', 'tooltip':'Otevřít nabídku modů', 'title':'Mody', 'installed':'Nainstalované mody:', 'none':'Nejsou nainstalovány žádné mody.', 'enabled':'Zapnuto', 'disabled':'Vypnuto'},
+		'es': {'mods':'Mods', 'tooltip':'Abrir el menú de mods', 'title':'Mods', 'installed':'Mods instalados:', 'none':'No hay mods instalados.', 'enabled':'Activado', 'disabled':'Desactivado'},
+		'it': {'mods':'Mod', 'tooltip':'Apri il menu delle mod', 'title':'Mod', 'installed':'Mod installate:', 'none':'Nessuna mod installata.', 'enabled':'Attiva', 'disabled':'Disattiva'},
+		'ja': {'mods':'MOD', 'tooltip':'MODメニューを開く', 'title':'MOD', 'installed':'インストール済みMOD:', 'none':'インストール済みMODはありません。', 'enabled':'有効', 'disabled':'無効'},
+		'pl': {'mods':'Mody', 'tooltip':'Otwórz menu modów', 'title':'Mody', 'installed':'Zainstalowane mody:', 'none':'Brak zainstalowanych modów.', 'enabled':'Włączony', 'disabled':'Wyłączony'},
+		'ru': {'mods':'Моды', 'tooltip':'Открыть меню модов', 'title':'Моды', 'installed':'Установленные моды:', 'none':'Моды не установлены.', 'enabled':'Включён', 'disabled':'Выключен'},
+		'sr': {'mods':'Modovi', 'tooltip':'Otvori meni modova', 'title':'Modovi', 'installed':'Instalirani modovi:', 'none':'Nema instaliranih modova.', 'enabled':'Uključen', 'disabled':'Isključen'},
+		'zh_cn': {'mods':'模组', 'tooltip':'打开模组菜单', 'title':'模组', 'installed':'已安装的模组：', 'none':'没有已安装的模组。', 'enabled':'已启用', 'disabled':'已停用'},
+		'zh_tw': {'mods':'模組', 'tooltip':'開啟模組選單', 'title':'模組', 'installed':'已安裝的模組：', 'none':'沒有已安裝的模組。', 'enabled':'已啟用', 'disabled':'已停用'}
+	}
+	var catalog: Dictionary = words.get(language, words['en'])
+	return str(catalog.get(key, words['en'].get(key, key)))
+
+func _log(message: String) -> void:
+	var folder := DirAccess.open('user://')
+	if folder:
+		folder.make_dir_recursive('modloader')
+	var file := FileAccess.open(LOG_PATH, FileAccess.READ_WRITE)
+	if file:
+		file.seek_end()
+		file.store_line(message)
+		file.flush()
+"
+
+[resource]
+script = SubResource('MenuButtonUpdate')
+
