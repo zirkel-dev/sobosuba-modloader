@@ -31,10 +31,10 @@ internal static class Setup
 
             bool german = GameLanguageIsGerman();
             string message = german
-                ? "SoboLoader wurde installiert.\r\n\r\nDas Ingame-Menüpaket liegt im Installationsordner."
-                : "SoboLoader was installed.\r\n\r\nThe in-game menu package is in the install folder.";
+                ? "SoboLoader wurde installiert und das Mods-Menü eingerichtet.\r\n\r\nStarte sobosuba neu, damit der neue Menüpunkt erscheint."
+                : "SoboLoader was installed and the Mods menu was set up.\r\n\r\nRestart sobosuba to see the new menu button.";
             MessageBox.Show(message, "SoboLoader Setup", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            System.Diagnostics.Process.Start(managerPath);
+            System.Diagnostics.Process.Start(managerPath, "--setup");
         }
         catch (Exception error)
         {
