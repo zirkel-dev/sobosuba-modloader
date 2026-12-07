@@ -30,8 +30,8 @@ func _install(tree: SceneTree) -> void:
 		_log('settings input button was not found')
 		return
 	var parent := reference_button.get_parent()
-	if parent.has_node('SoboLoaderButton') or parent.has_node('SoboLoaderModsButtonUpdate'):
-		_log('an existing SoboLoader menu button was found')
+	if parent.has_node('SoboLoaderModsButtonUpdate'):
+		_log('update button already exists')
 		return
 	var button: SoboMenuButton = MENU_BUTTON.instantiate()
 	button.name = 'SoboLoaderModsButtonUpdate'
