@@ -1,6 +1,6 @@
 # SoboLoader-Ingame-Menü
 
-Dieses Modpaket ist für sobosuba 1.3.11. Nach dem Aktivieren über SoboLoader fügt es beim Start unter **Einstellungen** den Punkt **SoboLoader** ein. Dort siehst du die installierten Mods und ob sie aktiv sind. Die Texte wechseln mit der Spiels Sprache (Deutsch, Englisch, Tschechisch, Spanisch, Italienisch, Japanisch, Polnisch, Russisch, Serbisch sowie vereinfachtes und traditionelles Chinesisch).
+Dieses Modpaket ist für sobosuba 1.3.11. Nach der Installation und Aktivierung fügt es beim Start unter **Einstellungen** den Punkt **Mods** ein. Dort siehst du die installierten Mods und ob sie aktiv sind. Die Texte wechseln mit der in sobosuba eingestellten Sprache (Deutsch, Englisch, Tschechisch, Spanisch, Italienisch, Japanisch, Polnisch, Russisch, Serbisch sowie vereinfachtes und traditionelles Chinesisch).
 
 Der Mod liest `user://modloader/state.json` und die Paketmanifeste. Die aktuelle Locale wird nach `user://modloader/game_language.txt` geschrieben, damit die Desktop-Verwaltung sie beim nächsten Start übernehmen kann.
 
