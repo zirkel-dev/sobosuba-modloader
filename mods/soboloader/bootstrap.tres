@@ -6,8 +6,16 @@ script/source = "extends Resource
 const MOD_SCRIPT := 'user://soboloader/ingame_menu.gd'
 const INTERNAL_PATH := 'res://soboloader/ingame_menu.gd'
 
+var _log_file: FileAccess
+
 func _init() -> void:
+    var folder := DirAccess.open('user://')
+    if folder:
+        folder.make_dir_recursive('modloader')
+    _log_file = FileAccess.open('user://modloader/bootstrap.log', FileAccess.WRITE)
+    _log('bootstrap resource started')
     if not FileAccess.file_exists(MOD_SCRIPT):
+        _log('menu script is missing: ' + MOD_SCRIPT)
         push_warning('SoboLoader: in-game menu script is missing')
         return
     var script := GDScript.new()
@@ -15,12 +23,21 @@ func _init() -> void:
     script.take_over_path(INTERNAL_PATH)
     var error := script.reload()
     if error != OK:
+        _log('menu script failed to parse: ' + str(error))
         push_error('SoboLoader: could not load in-game menu script (%s)' % error)
         return
     var tree := Engine.get_main_loop() as SceneTree
     if tree:
         tree.root.set_meta('soboloader_menu_script', script)
+        _log('menu script loaded; install callback started')
         script.call('install', tree)
+    else:
+        _log('main loop is not a SceneTree')
+
+func _log(message: String) -> void:
+    if _log_file:
+        _log_file.store_line(message)
+        _log_file.flush()
 
 [resource]
 script = SubResource('Bootstrap')
